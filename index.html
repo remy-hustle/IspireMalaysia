@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISPIRE Malaysia · Manufacturing Ops Center</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0C1015;--panel:#151B23;--panel2:#1B222C;--elev:#202934;
+    --line:#26303C;--line2:#2E3A48;
+    --txt:#EAEFF6;--txt2:#B7C1CF;--muted:#7E8B9C;--muted2:#5A6675;
+    --red:#FF4A3D;--red-d:#E5372B;--red-s:rgba(255,74,61,.15);
+    --cyan:#22DECB;--cyan-s:rgba(34,222,203,.15);
+    --amber:#FFB224;--amber-s:rgba(255,178,36,.15);
+    --green:#31D68C;--green-s:rgba(49,214,140,.15);
+    --blue:#3E9BFF;--blue-s:rgba(62,155,255,.15);
+    --violet:#9182FF;--violet-s:rgba(145,130,255,.15);
+    --radius:16px;
+    --shadow:0 2px 6px rgba(0,0,0,.3),0 16px 40px rgba(0,0,0,.35);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased}
+  ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2C3744;border-radius:20px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  .app{display:flex;min-height:100vh}
+  /* Sidebar */
+  .sidebar{width:256px;background:#090C10;border-right:1px solid var(--line);display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:40}
+  .brand{padding:22px 20px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+  .logo-mark{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--red),#FF8A3D);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff;box-shadow:0 8px 22px rgba(255,74,61,.45);position:relative}
+  .logo-mark::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;bottom:8px;right:8px}
+  .brand b{font-size:17px;font-weight:800;letter-spacing:3px}
+  .brand span{display:block;font-size:8.5px;letter-spacing:2px;color:var(--muted);margin-top:3px}
+  nav{padding:10px 12px;flex:1;overflow-y:auto}
+  .nav-lbl{font-size:9.5px;letter-spacing:1.6px;color:var(--muted2);padding:14px 12px 6px;text-transform:uppercase}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:11px;cursor:pointer;color:var(--txt2);font-size:13.5px;font-weight:500;transition:.16s;margin-bottom:2px;position:relative}
+  .nav-item:hover{background:var(--panel);color:#fff}
+  .nav-item.active{background:linear-gradient(120deg,rgba(255,74,61,.18),rgba(255,74,61,.06));color:#fff}
+  .nav-item.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--red)}
+  .nav-item .ico{width:20px;text-align:center;font-size:15px}
+  .nav-item .badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;padding:1px 8px;border-radius:20px;font-weight:800}
+  .status-box{margin:12px;padding:14px;border-radius:13px;background:var(--panel);border:1px solid var(--line)}
+  .status-box .row{display:flex;align-items:center;gap:8px;font-size:11.5px;margin-bottom:8px;color:var(--txt2)}
+  .status-box .row:last-child{margin:0}
+  .dotp{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .dotp.g{background:var(--green);box-shadow:0 0 0 3px var(--green-s)}
+  .dotp.a{background:var(--amber);box-shadow:0 0 0 3px var(--amber-s)}
+
+  .main{margin-left:256px;flex:1;min-width:0}
+  .topbar{background:rgba(12,16,21,.85);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:30}
+  .search-box{position:relative;flex:1;max-width:420px}
+  .search-box input{width:100%;border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:11px 14px 11px 40px;font-size:13.5px;font-family:inherit;color:var(--txt)}
+  .search-box input:focus{outline:none;border-color:var(--red)}
+  .search-box input::placeholder{color:var(--muted2)}
+  .search-box .si{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .ic-btn{width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;position:relative;transition:.15s;color:var(--txt)}
+  .ic-btn:hover{border-color:var(--red);background:var(--red-s)}
+  .ic-btn .dot{position:absolute;top:9px;right:10px;width:8px;height:8px;background:var(--red);border-radius:50%;border:2px solid var(--bg)}
+  .profile{display:flex;align-items:center;gap:9px;cursor:pointer;padding:5px 10px 5px 5px;border-radius:11px;border:1px solid var(--line);background:var(--panel);transition:.15s}
+  .profile:hover{border-color:var(--red)}
+  .profile .av{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--red),#FF8A3D);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:12px}
+  .profile .nm{font-size:12.5px;font-weight:700;line-height:1.1}.profile .rl{font-size:10.5px;color:var(--muted)}
+
+  .dropdown{position:absolute;top:60px;background:var(--panel2);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow);min-width:250px;padding:8px;opacity:0;transform:translateY(-8px);pointer-events:none;transition:.18s;z-index:50}
+  .dropdown.show{opacity:1;transform:none;pointer-events:auto}
+  .dd-h{font-size:10.5px;font-weight:800;color:var(--muted);padding:8px 10px;text-transform:uppercase;letter-spacing:.5px}
+  .dd-item{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;cursor:pointer;font-size:12.5px;color:var(--txt)}
+  .dd-item:hover{background:var(--elev)}
+  .dd-item .di{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+  .dd-item small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+
+  .content{padding:26px 28px 70px;max-width:1300px}
+  .page{display:none;animation:fade .3s ease}
+  .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+  .page-head h1{font-size:25px;font-weight:800;letter-spacing:-.4px}
+  .page-head p{font-size:13px;color:var(--muted);margin-top:4px}
+
+  .grid{display:grid;gap:18px}
+  .g5{grid-template-columns:repeat(5,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g23{grid-template-columns:1.6fr 1fr}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+  .pad{padding:22px}
+  .card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .card-h h3{font-size:15px;font-weight:700}
+  .card-h .link{font-size:12px;color:var(--red);cursor:pointer;font-weight:700}
+
+  .kpi{padding:19px;position:relative;overflow:hidden;transition:.2s}
+  .kpi:hover{transform:translateY(-3px);border-color:var(--line2)}
+  .kpi .ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .kpi .val{font-size:26px;font-weight:800;margin-top:14px;letter-spacing:-.5px}
+  .kpi .lbl{font-size:12px;color:var(--muted);margin-top:2px}
+  .kpi .chg{font-size:11px;font-weight:700;margin-top:9px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px}
+  .up{color:var(--green);background:var(--green-s)} .down{color:var(--red);background:var(--red-s)}
+
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .tb-search{position:relative;flex:1;min-width:180px;max-width:300px}
+  .tb-search input{width:100%;border:1px solid var(--line);border-radius:11px;padding:10px 12px 10px 36px;font-size:13px;font-family:inherit;background:var(--panel2);color:var(--txt)}
+  .tb-search input:focus{outline:none;border-color:var(--red)}
+  .tb-search input::placeholder{color:var(--muted2)}
+  .tb-search .si{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}
+  select.fltr{border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:13px;font-family:inherit;background:var(--panel2);color:var(--txt);cursor:pointer}
+  select.fltr:focus{outline:none;border-color:var(--red)}
+
+  .btn{border:none;border-radius:11px;padding:11px 18px;font-size:13px;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:7px;font-family:inherit}
+  .btn-primary{background:linear-gradient(120deg,var(--red),#FF7A3D);color:#fff;box-shadow:0 8px 20px rgba(255,74,61,.35)}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(255,74,61,.5)}
+  .btn-ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .btn-ghost:hover{background:var(--elev);border-color:var(--line2)}
+  .btn-sm{padding:7px 12px;font-size:12px}
+
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);padding:11px 12px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+  th:hover{color:var(--red)}
+  td{padding:13px 12px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tbody tr{transition:.12s}
+  tbody tr:hover{background:var(--panel2)}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 11px;border-radius:20px}
+  .pill.green{background:var(--green-s);color:var(--green)}
+  .pill.red{background:var(--red-s);color:var(--red)}
+  .pill.amber{background:var(--amber-s);color:var(--amber)}
+  .pill.cyan{background:var(--cyan-s);color:var(--cyan)}
+  .pill.blue{background:var(--blue-s);color:var(--blue)}
+  .pill.violet{background:var(--violet-s);color:var(--violet)}
+  .pill.grey{background:var(--elev);color:var(--muted)}
+  .av-sm{width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;margin-right:9px;vertical-align:middle}
+  .row-actions{display:flex;gap:6px}
+  .mini-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;transition:.13s;color:var(--txt)}
+  .mini-btn:hover{border-color:var(--red);background:var(--red-s)}
+
+  .bar-cell{display:flex;align-items:center;gap:8px;min-width:110px}
+  .bar{height:7px;background:var(--elev);border-radius:20px;overflow:hidden;flex:1}
+  .bar>div{height:100%;border-radius:20px}
+  .empty-row{text-align:center;color:var(--muted);padding:34px;font-style:italic;font-size:13px}
+  .chart-wrap{position:relative;height:250px}
+  .chart-sm{position:relative;height:210px}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(4,6,9,.7);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:.2s;z-index:100;padding:20px}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .modal{background:var(--panel2);border:1px solid var(--line2);border-radius:20px;width:100%;max-width:520px;box-shadow:var(--shadow);transform:scale(.94) translateY(10px);transition:.22s;max-height:92vh;overflow-y:auto}
+  .overlay.show .modal{transform:none}
+  .modal-h{padding:22px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .modal-h h3{font-size:17px;font-weight:800}
+  .modal-h .x{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;color:var(--txt)}
+  .modal-h .x:hover{background:var(--red-s);border-color:var(--red)}
+  .modal-b{padding:22px 24px}
+  .modal-f{padding:16px 24px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+  .field{margin-bottom:15px}
+  .field.half{display:inline-block;width:calc(50% - 6px)}
+  .field.half:first-child{margin-right:10px}
+  label.f{font-size:11.5px;font-weight:700;color:var(--txt2);display:block;margin:0 0 7px}
+  .field input,.field select{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:13.5px;font-family:inherit;color:var(--txt);background:var(--panel)}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--red)}
+
+  .stepper{display:flex;gap:4px;margin-top:4px}
+  .stepper .s{flex:1;height:6px;border-radius:20px;background:var(--elev)}
+  .stepper .s.on{background:var(--red)}
+  .order-card{border:1px solid var(--line);border-radius:14px;padding:16px;transition:.18s;background:var(--panel)}
+  .order-card:hover{border-color:var(--line2)}
+  .stage-name{font-size:11px;font-weight:800;color:var(--red);margin-top:8px}
+
+  .cert-card{border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center;background:var(--panel)}
+  .cert-badge{width:52px;height:52px;border-radius:14px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+
+  .ring{--p:0;width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--green) calc(var(--p)*1%),var(--elev) 0);display:flex;align-items:center;justify-content:center;position:relative;transition:.4s}
+  .ring::after{content:"";position:absolute;inset:13px;background:var(--panel);border-radius:50%}
+  .ring b{position:relative;z-index:1;font-size:24px;font-weight:800}
+
+  .switch{width:46px;height:27px;background:var(--green);border-radius:20px;position:relative;cursor:pointer;flex-shrink:0;transition:.2s}
+  .switch::after{content:"";position:absolute;top:3px;right:3px;width:21px;height:21px;background:#fff;border-radius:50%;transition:.2s}
+  .switch.off{background:var(--elev)}
+  .switch.off::after{right:22px}
+
+  .toast{position:fixed;bottom:26px;right:26px;background:var(--elev);border:1px solid var(--line2);color:#fff;padding:14px 20px;border-radius:13px;font-size:13.5px;box-shadow:var(--shadow);display:flex;align-items:center;gap:11px;transform:translateY(120px);opacity:0;transition:.35s;z-index:200}
+  .toast.show{transform:none;opacity:1}
+  .toast .ti{width:26px;height:26px;border-radius:8px;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:14px;color:#04120b}
+
+  @media(max-width:1000px){
+    .sidebar{width:70px}
+    .brand b,.brand span,.nav-item .badge,.nav-lbl,.status-box{display:none}
+    .nav-item{justify-content:center}
+    .main{margin-left:70px}
+    .g5,.g4{grid-template-columns:repeat(2,1fr)}
+    .g3,.g2,.g23{grid-template-columns:1fr}
+    .profile .nm,.profile .rl{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo-mark">iS</div>
+      <div><b>ISPIRE</b><span>MALAYSIA · OPS</span></div>
+    </div>
+    <nav>
+      <div class="nav-lbl">Manufacturing</div>
+      <div class="nav-item active" data-tab="dashboard"><span class="ico">◱</span> Command Center</div>
+      <div class="nav-item" data-tab="orders"><span class="ico">🏭</span> Production Orders<span class="badge">5</span></div>
+      <div class="nav-item" data-tab="quality"><span class="ico">🔬</span> Quality &amp; Yield</div>
+      <div class="nav-item" data-tab="compliance"><span class="ico">🛡️</span> Compliance</div>
+      <div class="nav-lbl">Supply chain</div>
+      <div class="nav-item" data-tab="inventory"><span class="ico">📦</span> Inventory<span class="badge">3</span></div>
+      <div class="nav-item" data-tab="shipments"><span class="ico">🚢</span> Export Shipments</div>
+      <div class="nav-item" data-tab="automations"><span class="ico">⚡</span> Automations</div>
+    </nav>
+    <div class="status-box">
+      <div class="row"><span class="dotp g"></span> Line A · running</div>
+      <div class="row"><span class="dotp g"></span> Line B · running</div>
+      <div class="row"><span class="dotp a"></span> Line C · changeover</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="search-box"><span class="si">🔍</span>
+        <input id="globalSearch" placeholder="Search orders, batches, components…" oninput="globalFilter()" onkeydown="if(event.key==='Enter')globalGo()"></div>
+      <div class="top-actions">
+        <div style="position:relative">
+          <button class="ic-btn" onclick="toggleDrop('notifDrop',event)">🔔<span class="dot"></span></button>
+          <div class="dropdown" id="notifDrop" style="right:0">
+            <div class="dd-h">Alerts</div>
+            <div class="dd-item"><div class="di" style="background:var(--red-s)">⚠️</div><div><b>Battery cells low</b><small>Below reorder point — 4 days cover</small></div></div>
+            <div class="dd-item"><div class="di" style="background:var(--amber-s)">📋</div><div><b>ISO 13485 audit in 21 days</b><small>Prepare document pack</small></div></div>
+            <div class="dd-item"><div class="di" style="background:var(--green-s)">✅</div><div><b>Batch B-2291 passed QC</b><small>99.2% yield · released</small></div></div>
+          </div>
+        </div>
+        <button class="ic-btn" onclick="openModal('orderModal')">➕</button>
+        <div style="position:relative">
+          <div class="profile" onclick="toggleDrop('profDrop',event)">
+            <div class="av">OM</div><div><div class="nm">Ops Manager</div><div class="rl">Senai Plant</div></div>
+          </div>
+          <div class="dropdown" id="profDrop" style="right:0">
+            <div class="dd-item" onclick="go('automations');toggleDrop('profDrop',event)"><div class="di" style="background:var(--violet-s)">⚙️</div><div><b>Settings &amp; automations</b></div></div>
+            <div class="dd-item" onclick="showToast('Plant profile (demo)')"><div class="di" style="background:var(--cyan-s)">🏭</div><div><b>Plant profile</b></div></div>
+            <div class="dd-item" onclick="showToast('Signed out (demo)')"><div class="di" style="background:var(--red-s)">↪</div><div><b>Sign out</b></div></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <section class="page active" id="dashboard">
+        <div class="page-head">
+          <div><h1>Manufacturing Command Center</h1><p>Live from Senai plant — Tuesday, 7 July 2026 · export-only OEM/ODM</p></div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-ghost" onclick="showToast('Shift report exported ✓')">⬇ Shift report</button>
+            <button class="btn btn-primary" onclick="openModal('orderModal')">＋ New order</button>
+          </div>
+        </div>
+
+        <div class="grid g5">
+          <div class="card kpi"><div class="ico" style="background:var(--red-s)">🏭</div><div class="val" id="kp_units">48,200</div><div class="lbl">Units produced today</div><div class="chg up">▲ 6% vs plan</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--green-s)">🎯</div><div class="val">98.7%</div><div class="lbl">First-pass yield</div><div class="chg up">▲ 0.4 pts</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--cyan-s)">⚙️</div><div class="val">86%</div><div class="lbl">OEE (line avg)</div><div class="chg up">▲ healthy</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--blue-s)">🚢</div><div class="val">96%</div><div class="lbl">On-time delivery</div><div class="chg up">▲ 2 pts</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--amber-s)">📋</div><div class="val" id="kp_orders">5</div><div class="lbl">Open OEM orders</div><div class="chg up">RM 4.9M value</div></div>
+        </div>
+
+        <div class="grid g23" style="margin-top:18px">
+          <div class="card pad">
+            <div class="card-h"><h3>Production output vs plan</h3>
+              <select class="fltr" onchange="showToast('Range: '+this.value)"><option>This week</option><option>This month</option><option>This quarter</option></select></div>
+            <div class="chart-wrap"><canvas id="prodChart"></canvas></div>
+          </div>
+          <div class="card pad">
+            <div class="card-h"><h3>Order pipeline</h3><span class="link" onclick="go('orders')">View</span></div>
+            <div class="chart-sm"><canvas id="orderChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid g2" style="margin-top:18px">
+          <div class="card pad">
+            <div class="card-h"><h3>Line status &amp; alerts</h3><span class="link" onclick="go('quality')">Quality</span></div>
+            <div id="lineList"></div>
+          </div>
+          <div class="card pad">
+            <div class="card-h"><h3>Recent activity</h3><span class="link">Live</span></div>
+            <div id="activityList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ORDERS -->
+      <section class="page" id="orders">
+        <div class="page-head"><div><h1>Production orders</h1><p>Track every OEM/ODM order from confirmation to export.</p></div>
+          <button class="btn btn-primary" onclick="openModal('orderModal')">＋ New order</button></div>
+        <div class="grid g4">
+          <div class="card kpi"><div class="ico" style="background:var(--red-s)">📋</div><div class="val" id="or_total">—</div><div class="lbl">Active orders</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--amber-s)">⚙️</div><div class="val" id="or_prod">—</div><div class="lbl">In production</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--green-s)">✅</div><div class="val" id="or_ship">—</div><div class="lbl">Shipped</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--cyan-s)">💰</div><div class="val" id="or_val">—</div><div class="lbl">Total value</div></div>
+        </div>
+        <div class="card pad" style="margin-top:18px">
+          <div class="toolbar">
+            <div class="tb-search"><span class="si">🔍</span><input id="orderSearch" placeholder="Search orders / clients…" oninput="renderOrders()"></div>
+            <select class="fltr" id="orderStage" onchange="renderOrders()"><option value="">All stages</option><option>Confirmed</option><option>In Production</option><option>Quality Check</option><option>Packaging</option><option>Shipped</option></select>
+            <span style="font-size:11.5px;color:var(--muted)">Tip: click <b>Advance →</b> to move an order forward</span>
+          </div>
+          <div class="grid g2" id="orderGrid"></div>
+        </div>
+      </section>
+
+      <!-- QUALITY -->
+      <section class="page" id="quality">
+        <div class="page-head"><div><h1>Quality &amp; yield</h1><p>Batch QC, defect tracking and full traceability for every unit.</p></div>
+          <button class="btn btn-primary" onclick="openModal('qcModal')">＋ Log inspection</button></div>
+        <div class="grid g4">
+          <div class="card kpi"><div class="ico" style="background:var(--green-s)">🎯</div><div class="val">98.7%</div><div class="lbl">First-pass yield</div><div class="chg up">▲ 0.4 pts</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--red-s)">🔧</div><div class="val" id="qc_defects">—</div><div class="lbl">Defects flagged (wk)</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--amber-s)">🔁</div><div class="val">0.9%</div><div class="lbl">Rework rate</div><div class="chg up">▼ better</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--cyan-s)">📦</div><div class="val" id="qc_batches">—</div><div class="lbl">Batches inspected</div></div>
+        </div>
+        <div class="card pad" style="margin-top:18px">
+          <div class="card-h"><h3>Batch inspections</h3><button class="btn btn-ghost btn-sm" onclick="genDefect()"><span id="dfIco">✨</span> AI: Defect insight</button></div>
+          <div class="toolbar">
+            <div class="tb-search"><span class="si">🔍</span><input id="qcSearch" placeholder="Search batch / product…" oninput="renderQC()"></div>
+            <select class="fltr" id="qcResult" onchange="renderQC()"><option value="">All results</option><option>Pass</option><option>Review</option><option>Fail</option></select>
+          </div>
+          <table>
+            <thead><tr><th>Batch</th><th>Product</th><th>Inspected</th><th>Defects</th><th>Yield</th><th>Result</th></tr></thead>
+            <tbody id="qcBody"></tbody>
+          </table>
+          <div id="dfOut" style="margin-top:14px"></div>
+        </div>
+      </section>
+
+      <!-- COMPLIANCE -->
+      <section class="page" id="compliance">
+        <div class="page-head"><div><h1>Compliance &amp; audits</h1><p>ISO/GMP certifications, audit readiness and document control — export compliance in one view.</p></div></div>
+        <div class="grid g4" id="certCards"></div>
+        <div class="grid g2" style="margin-top:18px">
+          <div class="card pad">
+            <div class="card-h"><h3>Upcoming audits</h3><button class="btn btn-ghost btn-sm" onclick="genAudit()"><span id="auIco">✨</span> AI: Prep checklist</button></div>
+            <div id="auditList"></div>
+            <div id="auOut" style="margin-top:14px"></div>
+          </div>
+          <div class="card pad">
+            <div class="card-h"><h3>Document control</h3><span class="link" onclick="showToast('Document library (demo)')">Library</span></div>
+            <div id="docList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INVENTORY -->
+      <section class="page" id="inventory">
+        <div class="page-head"><div><h1>Component inventory</h1><p>Raw materials &amp; components — auto-monitored against production demand.</p></div>
+          <button class="btn btn-primary" onclick="openModal('stockModal')">＋ Add component</button></div>
+        <div class="grid g4">
+          <div class="card kpi"><div class="ico" style="background:var(--cyan-s)">📦</div><div class="val" id="iv_sku">—</div><div class="lbl">Components tracked</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--red-s)">⚠️</div><div class="val" id="iv_low">—</div><div class="lbl">Below reorder</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--amber-s)">🏷️</div><div class="val">RM 3.2M</div><div class="lbl">Stock value</div></div>
+          <div class="card kpi"><div class="ico" style="background:var(--green-s)">📈</div><div class="val">41</div><div class="lbl">Days on hand</div></div>
+        </div>
+        <div class="card pad" style="margin-top:18px">
+          <div class="toolbar">
+            <div class="tb-search"><span class="si">🔍</span><input id="stockSearch" placeholder="Search components…" oninput="renderStock()"></div>
+            <select class="fltr" id="stockStatus" onchange="renderStock()"><option value="">All status</option><option>Healthy</option><option>Watch</option><option>Low</option></select>
+            <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="forecastStock()"><span id="fcIco">✨</span> AI: Restock forecast</button>
+          </div>
+          <table>
+            <thead><tr><th>Component</th><th>Type</th><th>In stock</th><th>Uses / wk</th><th>Supplier</th><th>Status</th><th>Reorder</th></tr></thead>
+            <tbody id="stockBody"></tbody>
+          </table>
+          <div id="fcOut" style="margin-top:14px"></div>
+        </div>
+      </section>
+
+      <!-- SHIPMENTS -->
+      <section class="page" id="shipments">
+        <div class="page-head"><div><h1>Export shipments</h1><p>Every shipment tracked with customs &amp; export documentation status.</p></div>
+          <button class="btn btn-primary" onclick="openModal('shipModal')">＋ New shipment</button></div>
+        <div class="card pad">
+          <div class="toolbar">
+            <div class="tb-search"><span class="si">🔍</span><input id="shipSearch" placeholder="Search shipment / destination…" oninput="renderShip()"></div>
+            <select class="fltr" id="shipStatus" onchange="renderShip()"><option value="">All status</option><option>Preparing</option><option>At Customs</option><option>In Transit</option><option>Delivered</option></select>
+            <span style="margin-left:auto;font-size:12px;color:var(--muted)" id="shipCount"></span>
+          </div>
+          <table>
+            <thead><tr><th>Shipment</th><th>Destination</th><th>Product</th><th>Qty</th><th>Docs</th><th>Status</th><th></th></tr></thead>
+            <tbody id="shipBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- AUTOMATIONS -->
+      <section class="page" id="automations">
+        <div class="page-head"><div><h1>Automations</h1><p>Repetitive plant admin, handled by AI — so your team runs production, not paperwork.</p></div></div>
+        <div class="card pad" style="background:linear-gradient(120deg,#1a1013,#221319);border-color:var(--line2)">
+          <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+            <div style="font-size:40px">⚡</div>
+            <div style="flex:1;min-width:240px"><h3 style="font-size:19px;margin-bottom:5px">6 automations saving ~18 hrs/week</h3>
+              <p style="font-size:13px;color:var(--txt2)">From QC alerts to export document prep and audit reminders — quietly running across the plant.</p></div>
+          </div>
+        </div>
+        <div class="grid g2" style="margin-top:18px" id="autoGrid"></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="overlay" id="orderModal"><div class="modal">
+  <div class="modal-h"><h3>New production order</h3><button class="x" onclick="closeModal('orderModal')">✕</button></div>
+  <div class="modal-b">
+    <div class="field"><label class="f">Client (export)</label><input id="o_client" placeholder="e.g. Vapor Co (USA)"></div>
+    <div class="field"><label class="f">Product</label><select id="o_prod"><option>Disposable Pod X1</option><option>Cartridge C500</option><option>Pod System P2</option><option>Battery Module B300</option></select></div>
+    <div class="field half"><label class="f">Quantity</label><input id="o_qty" type="number" value="50000"></div>
+    <div class="field half"><label class="f">Value (RM)</label><input id="o_val" type="number" value="900000"></div>
+    <div class="field"><label class="f">Starting stage</label><select id="o_stage"><option>Confirmed</option><option>In Production</option><option>Quality Check</option><option>Packaging</option></select></div>
+  </div>
+  <div class="modal-f"><button class="btn btn-ghost" onclick="closeModal('orderModal')">Cancel</button><button class="btn btn-primary" onclick="addOrder()">Create order</button></div>
+</div></div>
+
+<div class="overlay" id="qcModal"><div class="modal">
+  <div class="modal-h"><h3>Log batch inspection</h3><button class="x" onclick="closeModal('qcModal')">✕</button></div>
+  <div class="modal-b">
+    <div class="field half"><label class="f">Batch no.</label><input id="q_batch" placeholder="B-2292"></div>
+    <div class="field half"><label class="f">Product</label><select id="q_prod"><option>Disposable Pod X1</option><option>Cartridge C500</option><option>Pod System P2</option><option>Battery Module B300</option></select></div>
+    <div class="field half"><label class="f">Units inspected</label><input id="q_insp" type="number" value="5000"></div>
+    <div class="field half"><label class="f">Defects found</label><input id="q_def" type="number" value="12"></div>
+  </div>
+  <div class="modal-f"><button class="btn btn-ghost" onclick="closeModal('qcModal')">Cancel</button><button class="btn btn-primary" onclick="addQC()">Log inspection</button></div>
+</div></div>
+
+<div class="overlay" id="stockModal"><div class="modal">
+  <div class="modal-h"><h3>Add component</h3><button class="x" onclick="closeModal('stockModal')">✕</button></div>
+  <div class="modal-b">
+    <div class="field"><label class="f">Component name</label><input id="k_name" placeholder="e.g. Ceramic heating coil"></div>
+    <div class="field half"><label class="f">Type</label><select id="k_type"><option>Electronic</option><option>Mechanical</option><option>Packaging</option><option>Battery</option></select></div>
+    <div class="field half"><label class="f">In stock</label><input id="k_stock" type="number" value="20000"></div>
+    <div class="field half"><label class="f">Uses / week</label><input id="k_use" type="number" value="4000"></div>
+    <div class="field half"><label class="f">Supplier</label><input id="k_sup" placeholder="Supplier"></div>
+  </div>
+  <div class="modal-f"><button class="btn btn-ghost" onclick="closeModal('stockModal')">Cancel</button><button class="btn btn-primary" onclick="addStock()">Add component</button></div>
+</div></div>
+
+<div class="overlay" id="shipModal"><div class="modal">
+  <div class="modal-h"><h3>New export shipment</h3><button class="x" onclick="closeModal('shipModal')">✕</button></div>
+  <div class="modal-b">
+    <div class="field half"><label class="f">Destination</label><input id="h_dest" placeholder="Los Angeles, USA"></div>
+    <div class="field half"><label class="f">Product</label><select id="h_prod"><option>Disposable Pod X1</option><option>Cartridge C500</option><option>Pod System P2</option><option>Battery Module B300</option></select></div>
+    <div class="field half"><label class="f">Quantity</label><input id="h_qty" type="number" value="50000"></div>
+    <div class="field half"><label class="f">Status</label><select id="h_status"><option>Preparing</option><option>At Customs</option><option>In Transit</option><option>Delivered</option></select></div>
+  </div>
+  <div class="modal-f"><button class="btn btn-ghost" onclick="closeModal('shipModal')">Cancel</button><button class="btn btn-primary" onclick="addShip()">Create shipment</button></div>
+</div></div>
+
+<div class="toast" id="toast"><span class="ti">✓</span><span id="toastMsg">Done</span></div>
+
+<script>
+/* ===== DATA ===== */
+const palette=['#FF4A3D','#22DECB','#3E9BFF','#31D68C','#FFB224','#9182FF'];
+function col(i){return palette[i%palette.length];}
+function initials(n){return n.replace(/[()]/g,'').split(' ').filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();}
+
+const orderStages=['Confirmed','In Production','Quality Check','Packaging','Shipped'];
+let orders=[
+  {id:'PO-4401',client:'Vapor Co (USA)',prod:'Disposable Pod X1',qty:120000,stage:1,value:1800000},
+  {id:'PO-4402',client:'GreenLeaf (Canada)',prod:'Cartridge C500',qty:80000,stage:2,value:960000},
+  {id:'PO-4403',client:'EuroVape (Germany)',prod:'Pod System P2',qty:45000,stage:0,value:1125000},
+  {id:'PO-4404',client:'Cloud9 (UK)',prod:'Battery Module B300',qty:60000,stage:3,value:540000},
+  {id:'PO-4405',client:'Pacific Labs (USA)',prod:'Disposable Pod X1',qty:30000,stage:4,value:450000},
+];
+let qc=[
+  {batch:'B-2291',prod:'Disposable Pod X1',insp:5000,def:8,result:'Pass'},
+  {batch:'B-2290',prod:'Cartridge C500',insp:4000,def:22,result:'Review'},
+  {batch:'B-2289',prod:'Pod System P2',insp:3000,def:5,result:'Pass'},
+  {batch:'B-2288',prod:'Battery Module B300',insp:6000,def:58,result:'Fail'},
+  {batch:'B-2287',prod:'Disposable Pod X1',insp:5500,def:11,result:'Pass'},
+];
+let stock=[
+  {name:'Lithium battery cell',type:'Battery',qty:38000,use:42000,sup:'PowerCell Asia',status:'Low'},
+  {name:'Ceramic heating coil',type:'Electronic',qty:210000,use:60000,sup:'HeatTech',status:'Healthy'},
+  {name:'Pod housing (PC)',type:'Mechanical',qty:95000,use:70000,sup:'MoldWorks',status:'Watch'},
+  {name:'PCB control board',type:'Electronic',qty:12000,use:15000,sup:'CircuitOne',status:'Low'},
+  {name:'Mouthpiece assembly',type:'Mechanical',qty:150000,use:55000,sup:'MoldWorks',status:'Healthy'},
+  {name:'Retail packaging box',type:'Packaging',qty:22000,use:48000,sup:'PackPro',status:'Low'},
+];
+let shipments=[
+  {id:'SHP-981',dest:'Los Angeles, USA',prod:'Disposable Pod X1',qty:30000,status:'In Transit',docs:'Complete'},
+  {id:'SHP-982',dest:'Toronto, Canada',prod:'Cartridge C500',qty:20000,status:'At Customs',docs:'In review'},
+  {id:'SHP-983',dest:'Hamburg, Germany',prod:'Pod System P2',qty:15000,status:'Preparing',docs:'Pending'},
+  {id:'SHP-984',dest:'London, UK',prod:'Battery Module B300',qty:25000,status:'Delivered',docs:'Complete'},
+  {id:'SHP-985',dest:'Los Angeles, USA',prod:'Disposable Pod X1',qty:40000,status:'In Transit',docs:'Complete'},
+];
+const certs=[
+  ['ISO 9001:2015','Quality Mgmt','var(--green-s)','🏅','Valid','Next audit: 28 Jul 2026'],
+  ['ISO 14001:2015','Environmental','var(--cyan-s)','🌱','Valid','Next audit: 15 Sep 2026'],
+  ['ISO 13485:2016','Medical Device','var(--blue-s)','⚕️','Valid','Next audit: 28 Jul 2026'],
+  ['GMP','Good Mfg Practice','var(--violet-s)','✔️','Valid','Renewal: 10 Nov 2026'],
+];
+const audits=[
+  ['ISO 13485 surveillance','SGS Malaysia','28 Jul 2026','21 days','amber'],
+  ['ISO 9001 surveillance','SGS Malaysia','28 Jul 2026','21 days','amber'],
+  ['Internal QMS audit','Internal','12 Aug 2026','36 days','grey'],
+  ['ISO 14001 surveillance','SGS Malaysia','15 Sep 2026','70 days','grey'],
+];
+const docs=[
+  ['Batch Manufacturing Records','1,204 controlled','var(--green-s)'],
+  ['Device Master Records','86 active','var(--blue-s)'],
+  ['CAPA log','7 open · 41 closed','var(--amber-s)'],
+  ['Export / customs declarations','318 filed','var(--cyan-s)'],
+];
+const autos=[
+  ['⚠️','QC defect alerts','Flags batches over defect threshold instantly'],
+  ['📦','Low-component auto-reorder','Forecasts run-out & drafts POs to suppliers'],
+  ['📄','Export document prep','Auto-generates customs & compliance docs'],
+  ['🛡️','Audit reminders','Alerts &amp; assembles ISO/GMP prep packs'],
+  ['📊','Daily production report','OEE, yield & output emailed each morning'],
+  ['🚢','Shipment status sync','Notifies clients at every milestone'],
+];
+
+/* ===== NAV ===== */
+const chartsInited={};
+function go(tab){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.tab===tab));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===tab));
+  window.scrollTo(0,0);ensureCharts(tab);
+}
+document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>go(n.dataset.tab)));
+
+/* ===== TOAST / DROPDOWN / MODAL ===== */
+let toastT;
+function showToast(m){const t=document.getElementById('toast');document.getElementById('toastMsg').textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);}
+function toggleDrop(id,e){if(e)e.stopPropagation();const d=document.getElementById(id);const w=d.classList.contains('show');document.querySelectorAll('.dropdown').forEach(x=>x.classList.remove('show'));if(!w)d.classList.add('show');}
+document.addEventListener('click',()=>document.querySelectorAll('.dropdown').forEach(x=>x.classList.remove('show')));
+function openModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show');}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.overlay').forEach(o=>o.classList.remove('show'));});
+
+/* ===== ORDERS ===== */
+function renderOrders(){
+  const q=(document.getElementById('orderSearch').value||'').toLowerCase();
+  const stg=document.getElementById('orderStage').value;
+  const rows=orders.filter(o=>(o.id.toLowerCase().includes(q)||o.client.toLowerCase().includes(q)||o.prod.toLowerCase().includes(q))&&(!stg||orderStages[o.stage]===stg));
+  const grid=document.getElementById('orderGrid');
+  if(!rows.length)grid.innerHTML='<div class="empty-row" style="grid-column:1/-1">No orders match 🔍</div>';
+  else grid.innerHTML=rows.map(o=>{const idx=orders.indexOf(o);const shipped=o.stage>=4;
+    return `<div class="order-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div><b style="font-size:14px">${o.client}</b><div style="font-size:11.5px;color:var(--muted)">${o.id} · ${o.prod}</div></div>
+        <div style="text-align:right"><b style="font-size:14px;color:var(--red)">RM ${(o.value/1000).toFixed(0)}k</b><div style="font-size:11px;color:var(--muted)">${o.qty.toLocaleString()} pcs</div></div>
+      </div>
+      <div class="stage-name">${shipped?'✅ ':''}${orderStages[o.stage]}</div>
+      <div class="stepper">${orderStages.map((_,i)=>'<div class="s'+(i<=o.stage?' on':'')+'"></div>').join('')}</div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        ${shipped?'<span class="pill green">Shipped</span>':`<button class="btn btn-primary btn-sm" onclick="advanceOrder(${idx})">Advance →</button>`}
+        <button class="btn btn-ghost btn-sm" onclick="showToast('Opened ${o.id} (demo)')">Details</button>
+      </div></div>`;}).join('');
+  document.getElementById('or_total').textContent=orders.length;
+  document.getElementById('or_prod').textContent=orders.filter(o=>o.stage>=1&&o.stage<=3).length;
+  document.getElementById('or_ship').textContent=orders.filter(o=>o.stage>=4).length;
+  document.getElementById('or_val').textContent='RM '+(orders.reduce((a,o)=>a+o.value,0)/1000000).toFixed(1)+'M';
+  document.getElementById('kp_orders').textContent=orders.filter(o=>o.stage<4).length;
+  updateOrderChart();
+}
+function advanceOrder(i){if(orders[i].stage<4){orders[i].stage++;renderOrders();showToast(orders[i].id+' → '+orderStages[orders[i].stage]+' ✓');}}
+function addOrder(){
+  const client=document.getElementById('o_client').value.trim();
+  if(!client){showToast('⚠ Enter a client');return;}
+  orders.unshift({id:'PO-'+(4406+orders.length),client,prod:document.getElementById('o_prod').value,qty:parseInt(document.getElementById('o_qty').value)||10000,stage:orderStages.indexOf(document.getElementById('o_stage').value),value:parseInt(document.getElementById('o_val').value)||100000});
+  document.getElementById('o_client').value='';closeModal('orderModal');renderOrders();showToast('Order for "'+client+'" created ✓');
+}
+
+/* ===== QC ===== */
+function qcPill(r){const m={Pass:'green',Review:'amber',Fail:'red'};return '<span class="pill '+(m[r]||'grey')+'">'+r+'</span>';}
+function renderQC(){
+  const q=(document.getElementById('qcSearch').value||'').toLowerCase();
+  const r=document.getElementById('qcResult').value;
+  const rows=qc.filter(x=>(x.batch.toLowerCase().includes(q)||x.prod.toLowerCase().includes(q))&&(!r||x.result===r));
+  const body=document.getElementById('qcBody');
+  if(!rows.length)body.innerHTML='<tr><td colspan="6" class="empty-row">No inspections match 🔍</td></tr>';
+  else body.innerHTML=rows.map(x=>{const y=((x.insp-x.def)/x.insp*100).toFixed(1);
+    const yc=y>=98?'var(--green)':y>=95?'var(--amber)':'var(--red)';
+    return `<tr><td><b>${x.batch}</b></td><td>${x.prod}</td><td>${x.insp.toLocaleString()}</td><td>${x.def}</td><td><span style="color:${yc};font-weight:700">${y}%</span></td><td>${qcPill(x.result)}</td></tr>`;}).join('');
+  document.getElementById('qc_defects').textContent=qc.reduce((a,x)=>a+x.def,0);
+  document.getElementById('qc_batches').textContent=qc.length;
+}
+function addQC(){
+  const batch=document.getElementById('q_batch').value.trim();
+  if(!batch){showToast('⚠ Enter a batch no.');return;}
+  const insp=parseInt(document.getElementById('q_insp').value)||1000;const def=parseInt(document.getElementById('q_def').value)||0;
+  const rate=def/insp*100;const result=rate<0.5?'Pass':rate<1?'Review':'Fail';
+  qc.unshift({batch,prod:document.getElementById('q_prod').value,insp,def,result});
+  document.getElementById('q_batch').value='';closeModal('qcModal');renderQC();showToast('Inspection '+batch+' logged · '+result+' ✓');
+}
+function genDefect(){
+  const ico=document.getElementById('dfIco');ico.innerHTML='⏳';const out=document.getElementById('dfOut');
+  out.innerHTML='<div style="background:var(--panel2);border:1px dashed var(--line2);border-radius:12px;padding:14px;font-size:13px;color:var(--muted)">Analysing…</div>';
+  setTimeout(()=>{ico.textContent='✨';
+    out.innerHTML='<div style="background:var(--red-s);border-left:3px solid var(--red);border-radius:10px;padding:14px;font-size:13px;line-height:1.6"><b>Defect insight:</b> Batch B-2288 (Battery Module B300) failed at 0.97% defect rate — 3× your average. Pattern points to the <b>PCB control board</b> supplier lot; 2 recent batches trend up. Recommend quarantining lot, raising a CAPA, and switching to the CircuitOne backup lot for the next run.</div>';
+    showToast('Defect insight ready ✓');},900);
+}
+
+/* ===== COMPLIANCE ===== */
+function renderCompliance(){
+  document.getElementById('certCards').innerHTML=certs.map(c=>`<div class="cert-card">
+    <div class="cert-badge" style="background:${c[2]}">${c[3]}</div>
+    <b style="font-size:13.5px">${c[0]}</b><div style="font-size:11.5px;color:var(--muted);margin:2px 0 10px">${c[1]}</div>
+    <span class="pill green">${c[4]}</span><div style="font-size:11px;color:var(--muted);margin-top:8px">${c[5]}</div></div>`).join('');
+  document.getElementById('auditList').innerHTML=audits.map(a=>`<div style="display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)">
+    <div style="width:38px;height:38px;border-radius:11px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:15px">📋</div>
+    <div style="flex:1"><b style="font-size:13px">${a[0]}</b><div style="font-size:11.5px;color:var(--muted)">${a[1]} · ${a[2]}</div></div>
+    <span class="pill ${a[4]}">${a[3]}</span></div>`).join('');
+  document.getElementById('docList').innerHTML=docs.map(d=>`<div style="display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)">
+    <div style="width:38px;height:38px;border-radius:11px;background:${d[2]};display:flex;align-items:center;justify-content:center;font-size:15px">📄</div>
+    <div style="flex:1"><b style="font-size:13px">${d[0]}</b><div style="font-size:11.5px;color:var(--muted)">${d[1]}</div></div>
+    <button class="mini-btn" onclick="showToast('Opened (demo)')">→</button></div>`).join('');
+}
+function genAudit(){
+  const ico=document.getElementById('auIco');ico.innerHTML='⏳';const out=document.getElementById('auOut');
+  out.innerHTML='<div style="background:var(--panel2);border:1px dashed var(--line2);border-radius:12px;padding:14px;font-size:13px;color:var(--muted)">Building checklist…</div>';
+  setTimeout(()=>{ico.textContent='✨';
+    out.innerHTML='<div style="background:var(--green-s);border-left:3px solid var(--green);border-radius:10px;padding:14px;font-size:13px;line-height:1.6"><b>ISO 13485 prep checklist (auto):</b><br>✓ Batch records for last 90 days compiled<br>✓ CAPA log — 7 open items flagged for closure<br>✓ Calibration certificates verified (2 due)<br>✓ Training records current<br>⚠ Update Device Master Record for P2 revision<br><br>Pack assembled — ready 21 days ahead of audit.</div>';
+    showToast('Audit prep checklist ready ✓');},900);
+}
+
+/* ===== INVENTORY ===== */
+function stockPill(s){const m={Healthy:'green',Watch:'amber',Low:'red'};return '<span class="pill '+(m[s]||'grey')+'">'+s+'</span>';}
+function renderStock(){
+  const q=(document.getElementById('stockSearch').value||'').toLowerCase();
+  const st=document.getElementById('stockStatus').value;
+  const rows=stock.filter(s=>(s.name.toLowerCase().includes(q)||s.sup.toLowerCase().includes(q))&&(!st||s.status===st));
+  const body=document.getElementById('stockBody');
+  if(!rows.length)body.innerHTML='<tr><td colspan="7" class="empty-row">No components match 🔍</td></tr>';
+  else body.innerHTML=rows.map(s=>{const idx=stock.indexOf(s);const wks=(s.qty/s.use).toFixed(1);
+    return `<tr><td><b>${s.name}</b></td><td><span class="pill grey">${s.type}</span></td><td>${s.qty.toLocaleString()}</td><td>${s.use.toLocaleString()}<div style="font-size:10.5px;color:var(--muted)">${wks} wks cover</div></td><td>${s.sup}</td><td>${stockPill(s.status)}</td><td class="rec">—</td><td style="display:none"></td></tr>`;}).join('');
+  document.getElementById('iv_sku').textContent=stock.length;
+  document.getElementById('iv_low').textContent=stock.filter(s=>s.status==='Low').length;
+}
+function addStock(){
+  const name=document.getElementById('k_name').value.trim();
+  if(!name){showToast('⚠ Enter a name');return;}
+  const qty=parseInt(document.getElementById('k_stock').value)||0;const use=parseInt(document.getElementById('k_use').value)||1;
+  const cover=qty/use;const status=cover<1.2?'Low':cover<2.5?'Watch':'Healthy';
+  stock.unshift({name,type:document.getElementById('k_type').value,qty,use,sup:document.getElementById('k_sup').value||'—',status});
+  document.getElementById('k_name').value='';closeModal('stockModal');renderStock();showToast('Added "'+name+'" ✓');
+}
+function forecastStock(){
+  const ico=document.getElementById('fcIco');ico.innerHTML='⏳';
+  const rows=document.querySelectorAll('#stockBody .rec');const recs=stock.filter(s=>true);
+  let i=0;const cells=document.querySelectorAll('#stockBody tr');
+  const iv=setInterval(()=>{
+    if(i>=cells.length){clearInterval(iv);ico.textContent='✨';
+      document.getElementById('fcOut').innerHTML='<div style="background:var(--red-s);border-left:3px solid var(--red);border-radius:10px;padding:14px;font-size:13px;line-height:1.6"><b>Restock forecast:</b> 3 components run out within a week — Lithium battery cells, PCB control boards and packaging boxes. Purchase orders drafted to PowerCell Asia, CircuitOne &amp; PackPro, sized to 14-day cover. Approve to auto-send.</div>';
+      showToast('Restock forecast ready · 3 POs drafted ✓');return;}
+    const rec=cells[i].querySelector('.rec');const s=stock.find(x=>cells[i].querySelector('b').textContent===x.name);
+    if(rec&&s){const low=s.status==='Low';rec.innerHTML=low?'<b style="color:var(--red)">Reorder</b>':'<span style="color:var(--muted)">OK</span>';}
+    i++;
+  },220);
+}
+
+/* ===== SHIPMENTS ===== */
+function shipPill(s){const m={Preparing:'grey','At Customs':'amber','In Transit':'blue',Delivered:'green'};return '<span class="pill '+(m[s]||'grey')+'">'+s+'</span>';}
+function docPill(d){const m={Complete:'green','In review':'amber',Pending:'red'};return '<span class="pill '+(m[d]||'grey')+'">'+d+'</span>';}
+function renderShip(){
+  const q=(document.getElementById('shipSearch').value||'').toLowerCase();
+  const st=document.getElementById('shipStatus').value;
+  const rows=shipments.filter(s=>(s.id.toLowerCase().includes(q)||s.dest.toLowerCase().includes(q)||s.prod.toLowerCase().includes(q))&&(!st||s.status===st));
+  const body=document.getElementById('shipBody');
+  document.getElementById('shipCount').textContent=rows.length+' of '+shipments.length+' shipments';
+  if(!rows.length)body.innerHTML='<tr><td colspan="7" class="empty-row">No shipments match 🔍</td></tr>';
+  else body.innerHTML=rows.map(s=>{const idx=shipments.indexOf(s);
+    return `<tr><td><b>${s.id}</b></td><td>${s.dest}</td><td>${s.prod}</td><td>${s.qty.toLocaleString()}</td><td>${docPill(s.docs)}</td><td>${shipPill(s.status)}</td>
+    <td><div class="row-actions"><button class="mini-btn" onclick="showToast('Tracking ${s.id} (demo)')">📍</button><button class="mini-btn" onclick="showToast('Docs for ${s.id} (demo)')">📄</button></div></td></tr>`;}).join('');
+}
+function addShip(){
+  const dest=document.getElementById('h_dest').value.trim();
+  if(!dest){showToast('⚠ Enter a destination');return;}
+  shipments.unshift({id:'SHP-'+(986+shipments.length),dest,prod:document.getElementById('h_prod').value,qty:parseInt(document.getElementById('h_qty').value)||10000,status:document.getElementById('h_status').value,docs:'Pending'});
+  document.getElementById('h_dest').value='';closeModal('shipModal');renderShip();showToast('Shipment to "'+dest+'" created ✓');
+}
+
+/* ===== AUTOMATIONS ===== */
+function renderAutos(){
+  document.getElementById('autoGrid').innerHTML=autos.map((a,i)=>`<div class="card pad"><div style="display:flex;align-items:center;gap:13px">
+    <div style="width:44px;height:44px;border-radius:12px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:19px">${a[0]}</div>
+    <div style="flex:1"><b style="font-size:13.5px">${a[1]}</b><div style="font-size:11.5px;color:var(--muted)">${a[2]}</div></div>
+    <div class="switch ${i>4?'off':''}" onclick="this.classList.toggle('off');showToast(this.classList.contains('off')?'Paused':'Active ✓')"></div></div></div>`).join('');
+}
+
+/* ===== DASHBOARD LISTS ===== */
+function renderDash(){
+  const lines=[['Line A · Disposable Pod X1','var(--green-s)','Running · 99.1% yield','green','Optimal'],
+    ['Line B · Cartridge C500','var(--green-s)','Running · 98.4% yield','green','Optimal'],
+    ['Line C · Pod System P2','var(--amber-s)','Changeover · resuming 3pm','amber','Setup'],
+    ['Line D · Battery B300','var(--red-s)','Paused · PCB shortage','red','Attention']];
+  document.getElementById('lineList').innerHTML=lines.map(l=>`<div style="display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)">
+    <div style="width:38px;height:38px;border-radius:11px;background:${l[1]};display:flex;align-items:center;justify-content:center;font-size:15px">⚙️</div>
+    <div style="flex:1"><b style="font-size:13px">${l[0]}</b><div style="font-size:11.5px;color:var(--muted)">${l[2]}</div></div>
+    <span class="pill ${l[3]}">${l[4]}</span></div>`).join('');
+  const act=[['✅','Batch B-2291 released · 99.2% yield','12m'],['🚢','SHP-985 departed for Los Angeles','48m'],['⚠️','Battery cells hit reorder point','1h'],['📄','Export docs auto-filed for SHP-984','2h']];
+  document.getElementById('activityList').innerHTML=act.map(a=>`<div style="display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)">
+    <div style="width:34px;height:34px;border-radius:10px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:14px">${a[0]}</div>
+    <div style="flex:1;font-size:13px">${a[1]}</div><span style="font-size:11px;color:var(--muted)">${a[2]}</span></div>`).join('');
+}
+
+/* ===== GLOBAL SEARCH ===== */
+function globalFilter(){
+  const q=document.getElementById('globalSearch').value.toLowerCase();
+  const active=document.querySelector('.page.active').id;
+  const map={orders:['orderSearch',renderOrders],quality:['qcSearch',renderQC],inventory:['stockSearch',renderStock],shipments:['shipSearch',renderShip]};
+  if(map[active]){document.getElementById(map[active][0]).value=q;map[active][1]();}
+}
+function globalGo(){
+  const q=document.getElementById('globalSearch').value.toLowerCase();if(!q)return;
+  if(orders.some(o=>o.client.toLowerCase().includes(q)||o.id.toLowerCase().includes(q))){go('orders');document.getElementById('orderSearch').value=q;renderOrders();}
+  else if(stock.some(s=>s.name.toLowerCase().includes(q))){go('inventory');document.getElementById('stockSearch').value=q;renderStock();}
+  else if(shipments.some(s=>s.dest.toLowerCase().includes(q)||s.id.toLowerCase().includes(q))){go('shipments');document.getElementById('shipSearch').value=q;renderShip();}
+  else if(qc.some(x=>x.batch.toLowerCase().includes(q))){go('quality');document.getElementById('qcSearch').value=q;renderQC();}
+  else showToast('No matches for "'+q+'"');
+}
+
+/* ===== CHARTS ===== */
+let prodChart,orderChart;
+function ensureCharts(tab){if(!window.Chart)return;if(tab==='dashboard'&&!chartsInited.dashboard){chartsInited.dashboard=true;initDashCharts();}}
+function orderCounts(){return orderStages.map((_,i)=>orders.filter(o=>o.stage===i).length);}
+function initDashCharts(){
+  Chart.defaults.color='#7E8B9C';Chart.defaults.font.size=11;
+  const ctx=document.getElementById('prodChart');
+  const g=ctx.getContext('2d').createLinearGradient(0,0,0,250);g.addColorStop(0,'rgba(255,74,61,.35)');g.addColorStop(1,'rgba(255,74,61,0)');
+  prodChart=new Chart(ctx,{type:'line',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[
+    {label:'Actual output',data:[44,47,45,49,48,46,48],borderColor:'#FF4A3D',backgroundColor:g,fill:true,tension:.4,borderWidth:3,pointBackgroundColor:'#FF4A3D',pointRadius:4},
+    {label:'Plan',data:[45,45,45,45,45,45,45],borderColor:'#22DECB',backgroundColor:'transparent',tension:.1,borderWidth:2,borderDash:[6,4],pointRadius:0}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8}}},scales:{y:{grid:{color:'#26303C'},title:{display:true,text:'000 units'}},x:{grid:{display:false}}}}});
+  const oc=document.getElementById('orderChart');
+  orderChart=new Chart(oc,{type:'doughnut',data:{labels:orderStages,datasets:[{data:orderCounts(),backgroundColor:['#7E8B9C','#FFB224','#3E9BFF','#9182FF','#31D68C'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'66%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:8,font:{size:10.5}}}}}});
+}
+function updateOrderChart(){if(orderChart){orderChart.data.datasets[0].data=orderCounts();orderChart.update();}}
+
+/* ===== INIT ===== */
+renderOrders();renderQC();renderCompliance();renderStock();renderShip();renderAutos();renderDash();
+ensureCharts('dashboard');
+</script>
+</body>
+</html>
